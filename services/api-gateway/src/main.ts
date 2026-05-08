@@ -73,6 +73,39 @@ app.get('/health', async (_req, res) => {
 });
 
 // ==============================
+// LOAN HEALTH (ONLY LOAN-CORE)
+// ==============================
+app.get('/api/loans/health', async (_req, res) => {
+  try {
+    const loanChecks = await Promise.all(
+      LOAN_CORE_SERVERS.map(url =>
+        axios.get(url + '/loans/health', { timeout: 2000 })
+          .then(r => ({ url, status: r.data }))
+          .catch(() => ({ url, status: 'down' }))
+      )
+    );
+
+    res.json({ status: 'ok', loanInstances: loanChecks });
+
+  } catch (err) {
+    res.status(500).json({ status: 'error', error: String(err) });
+  }
+});
+
+// ==============================
+// AUDIT HEALTH (ONLY AUDIT)
+// ==============================
+app.get('/api/audit/health', async (_req, res) => {
+  try {
+    const r = await axios.get(AUDIT_URL + '/health', { timeout: 2000 });
+    res.json(r.data);
+
+  } catch (err: any) {
+    res.status(503).json({ status: 'down', error: err?.toString() });
+  }
+});
+
+// ==============================
 // LOAN APPLY (WITH LOAD BALANCING)
 // ==============================
 app.post('/api/loans/apply', async (req: Request, res: Response) => {
